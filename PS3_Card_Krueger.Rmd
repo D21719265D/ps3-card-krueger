@@ -1,0 +1,729 @@
+---
+title: "Replication of Card and Krueger (1994): Minimum Wages and Employment"
+subtitle: "Problem Set 3, Empirical Methods (22MO0010), University of Zurich, HS 2026"
+author: |
+  Drenis Dakaj (21-719-265) \quad Giulian Nikita Hard (22-702-799) \
+  Irem Sena Kaya (20-928-149) \quad Jan Niklas Pfiffner (21-724-554) \
+  \small Replication package: \url{https://github.com/D21719265D/ps3-card-krueger} \
+  \small Knit PS3\_Card\_Krueger.Rmd with public.dat in the same folder to reproduce all tables and figures. \
+  \small See the README for the data source and the folder structure.
+output:
+  pdf_document:
+    fig_caption: true
+geometry: "a4paper, margin=2.5cm"
+header-includes:
+  - \usepackage{float}
+  - \usepackage{needspace}
+  - \floatplacement{table}{htb}
+  - \floatplacement{figure}{htb}
+  - \renewcommand{\topfraction}{0.9}
+  - \renewcommand{\bottomfraction}{0.8}
+  - \renewcommand{\textfraction}{0.07}
+  - \renewcommand{\floatpagefraction}{0.85}
+  - \usepackage{booktabs}
+  - \usepackage{fvextra}
+  - \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}
+date: "30 November 2026"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+```
+# 1 Introduction
+In the standard competitive model of the labor market, a binding minimum wage raises the cost of low-wage labor, and employers respond by cutting employment (Stigler, 1946). Time-series studies of aggregate teenage employment seemed to confirm this, typically finding that a 10 percent increase in the minimum wage reduces teenage employment by 1 to 3 percent (Brown et al., 1982). However, these studies rely on federal minimum wage changes that affect all workers at once, so there is no comparison group that would separate the policy from the business cycle and other trends. More recent studies exploiting variation across states find no adverse effects (Card, 1992a, 1992b; Katz & Krueger, 1992), which left the question open.
+
+Card and Krueger (1994) ask whether a higher minimum wage reduces employment in fast-food restaurants, a sector that employs many low-wage workers, complies with minimum wage laws, and offers relatively homogeneous jobs.
+They study the increase in New Jersey's minimum wage from \$4.25 to \$5.05 per hour (18.8 percent) on April 1, 1992, while neighboring Pennsylvania remained at the federal minimum wage of \$4.25.
+
+
+The authors surveyed 410 restaurants of four large chains in New Jersey and eastern Pennsylvania one month before and about eight months after the increase. Comparing the change in employment in New Jersey with the change in Pennsylvania, a difference-in-differences (DiD) design, they find that full-time equivalent (FTE) employment rose by 2.76 workers per store in New Jersey relative to Pennsylvania, about 13 percent, while prices rose by 3 to 4 percent. They conclude that the increase did not reduce employment, which is slightly difficult to reconcile with the competitive model. The result remains debated because Neumark and Wascher (2000) find negative effects using payroll records, whereas Card and Krueger (2000) confirm their conclusion with administrative data.
+
+Using the original survey data and R (R Core Team, 2024), we replicate Card and Krueger's (1994) Table 3, all five specifications of their Table 4, and their Figure 1. Our balanced-sample DiD estimate of 2.75 FTE (SE = 1.34) matches the published estimate exactly. We argue that the two main threats to internal validity are mean reversion, because Pennsylvania restaurants started with higher employment, and correlated state-level shocks and heteroskedastic errors, which make conventional standard errors too small.
+
+As an extension, we add initial employment as a control to test whether part of the effect reflects mean reversion. The New Jersey estimate falls from 2.33 to 0.85 FTE and is no longer significant, but it remains positive. Because measurement error in initial employment likely exaggerates this decline, we read the two estimates as bounds on the true effect. The conclusion that the minimum wage did not reduce employment therefore holds, while the evidence for a positive effect is weak.
+
+
+# 2 Data and Methodology
+
+## 2.1 Data
+We use the original survey data provided on David Card's website (njmin.zip; Card, n.d.). The sample covers Burger King, KFC, Wendy's, and Roy Rogers restaurants; McDonald's was excluded because of a low response rate in a pilot survey. In the first wave (February 15 to March 4, 1992), 410 of the 473 stores in the sample frame responded (331 in New Jersey, 79 in Pennsylvania), a response rate of 87 percent. In the second wave (November 5 to December 31, 1992), 399 stores were interviewed, six had closed permanently, four were temporarily closed, and one refused, so attrition is very limited.
+
+The outcome is FTE employment, defined as full-time workers including managers plus one half of part-time workers. The treatment indicator is a New Jersey dummy, and the first-wave starting wage is used to construct the wage gap (GAP), the proportional wage increase required to reach the new minimum. Chain, ownership, and regional dummies serve as controls.
+
+Following the authors, employment at permanently closed stores is set to zero in the second wave, while temporarily closed stores are treated as missing. The balanced sample contains 384 restaurants. The Table 4 regressions use the 357 restaurants with valid employment and starting wages in both waves (keeping permanently closed stores), which explains why their estimates differ slightly from Table 3.
+
+## 2.2 Empirical strategy
+
+Neither a before-and-after comparison within New Jersey or a comparison between the two states after the increase identifies the effect on its own. The first confounds the policy with seasonal and business-cycle changes, while the second confounds it with permanent differences between the states, as Pennsylvania stores were larger at baseline (23.3 versus 20.4 FTE). Card and Krueger therefore use the employment change in Pennsylvania as the counterfactual change for New Jersey. Using the group means in Table 1 of this report, the DiD estimate is $(21.03-20.44)-(21.17-23.33) \approx 2.75$ FTE (computed from unrounded means; Section 3.1 explains the rounding differences to the paper).
+
+Although the design is known as DiD, it can also be represented as a two-period panel-data model with restaurant fixed effects:
+
+\begin{equation}
+FTE_{it} = \alpha_i + d_t + \delta(NJ_i \times Post_t) + \varepsilon_{it},
+\qquad t \in \{0,1\}.
+\tag{1}
+\end{equation}
+
+Here, \(\alpha_i\) is a restaurant fixed effect capturing time-invariant characteristics such as location, size, chain, and state, \(d_t\) is a time effect common to both states, and \(Post_t\) equals one in the second wave. With two periods, the fixed-effects and first-difference estimators are equivalent.
+
+Taking first differences removes the restaurant fixed effects and yields the employment-change specification estimated by ordinary least squares (OLS):
+
+\begin{equation}
+\Delta FTE_i = a + cNJ_i + X_i'b + e_i.
+\tag{2}
+\end{equation}
+
+Here, \(\Delta FTE_i\) is the employment change between the waves, \(c\) is the effect of the increase on FTE employment per New Jersey restaurant, and \(X_i\) contains chain and ownership dummies, which allow average employment changes to differ across these groups.
+
+In an alternative specification, Card and Krueger replace the New Jersey dummy with a measure of treatment intensity, the initial wage gap (GAP):
+
+\begin{equation}
+\Delta FTE_i = a' + c'GAP_i + X_i'b' + e_i'.
+\tag{3}
+\end{equation}
+
+The wage gap is defined as:
+
+\[
+GAP_i =
+\begin{cases}
+\dfrac{5.05-W_{i0}}{W_{i0}},
+& \text{if } NJ_i=1 \text{ and } W_{i0}<5.05,\\
+0, & \text{otherwise}.
+\end{cases}
+\]
+
+Here, \(W_{i0}\) is the first-wave starting wage, so a New Jersey restaurant paying \$4.25 has a GAP of about 0.188. This specification also uses variation among New Jersey restaurants with different initial wages.
+
+The first-difference approach eliminates time-invariant restaurant characteristics, even when they are correlated with treatment. A causal interpretation still requires parallel trends: without the increase, average employment in both states would have followed the same trend, conditional on the controls. This rules out other state-specific shocks, anticipation, and spillovers to Pennsylvania. The GAP specification additionally requires comparable trends across restaurants with different wage gaps and a linear effect of GAP.
+
+The authors provide supporting evidence. Starting wages were nearly identical before the increase (\$4.61 versus \$4.63), while about 85 percent of New Jersey restaurants paid exactly \$5.05 afterwards (Card & Krueger, 1994, Table 2 and Figure 1). Stores were similar across states in chain composition, ownership, and opening hours, and New Jersey restaurants already paying at least \$5.00 changed employment similarly to Pennsylvania stores (balanced sample: -2.16 FTE for these New Jersey restaurants versus -2.28 FTE for Pennsylvania; Card & Krueger, 1994, Table 3).
+
+Nevertheless, with only one pre-treatment period, parallel trends cannot be tested. Potential threats include differential economic trends, mean reversion, anticipation, the exclusion of newly opened restaurants, and measurement error in telephone responses. Moreover, treatment varies only at the state level: if restaurants within a state face correlated shocks, conventional standard errors understate uncertainty (Bertrand et al., 2004), and with only two states, a state-specific shock cannot be separated from the treatment effect (Donald & Lang, 2007). Section 4 discusses these threats.
+
+# 3 Main Results
+## 3.1 Difference-in-Differences: Employment Changes
+```{r data-prep, include=FALSE}
+lines <- readLines("public.dat", warn = FALSE)
+state <- as.numeric(substr(lines, 9, 9))
+
+# Read employment variables from the original data
+read_number <- function(start, end) {
+  x <- trimws(substr(lines, start, end))
+  x[x %in% c("", ".")] <- NA
+  as.numeric(x)
+}
+
+empft <- read_number(26, 30)
+emppt <- read_number(32, 36)
+nmgrs <- read_number(38, 42)
+
+# Calculate full-time equivalent employment
+fte_before <- ifelse(
+  complete.cases(empft, emppt, nmgrs),
+  empft + 0.5 * emppt + nmgrs,
+  NA_real_
+)
+
+# Read employment variables from the second survey
+empft2 <- read_number(122, 126)
+emppt2 <- read_number(128, 132)
+nmgrs2 <- read_number(134, 138)
+
+# Restaurant status in the second survey
+status2 <- read_number(110, 110)
+
+# Calculate employment after the minimum wage increase
+fte_after <- ifelse(
+  complete.cases(empft2, emppt2, nmgrs2),
+  empft2 + 0.5 * emppt2 + nmgrs2,
+  NA_real_
+)
+
+# Permanently closed restaurants have zero employment
+fte_after[status2 == 3] <- 0
+
+# Calculate employment changes in both states
+before <- tapply(fte_before, state, mean, na.rm = TRUE)
+after <- tapply(fte_after, state, mean, na.rm = TRUE)
+
+change_pa <- after["0"] - before["0"]
+change_nj <- after["1"] - before["1"]
+
+# Difference-in-Differences estimate
+did <- change_nj - change_pa
+```
+```{r table3, echo=FALSE}
+# Replicate Table 3: employment levels and changes with standard errors
+se_mean <- function(x) sd(x, na.rm = TRUE) / sqrt(sum(!is.na(x)))
+se_before <- tapply(fte_before, state, se_mean)
+se_after <- tapply(fte_after, state, se_mean)
+
+# Calculate employment changes for the balanced sample
+balanced <- complete.cases(fte_before, fte_after)
+employment_change <- fte_after - fte_before
+pa_changes <- employment_change[state == 0 & balanced]
+nj_changes <- employment_change[state == 1 & balanced]
+change_pa_bal <- mean(pa_changes)
+change_nj_bal <- mean(nj_changes)
+did_bal <- change_nj_bal - change_pa_bal
+
+# Standard error of the balanced-sample DiD (separate state variances)
+se_bal <- sqrt(var(pa_changes) / length(pa_changes) +
+               var(nj_changes) / length(nj_changes))
+
+# Format an estimate with its standard error in parentheses
+fmt <- function(b, s = NA) {
+  if (is.na(s)) sprintf("%.2f", b) else sprintf("%.2f (%.2f)", b, s)
+}
+
+table3 <- data.frame(
+  Period = c("Before", "After", "Change", "Change (balanced)"),
+  PA = c(fmt(before["0"], se_before["0"]), fmt(after["0"], se_after["0"]),
+         fmt(change_pa), fmt(change_pa_bal, se_mean(pa_changes))),
+  NJ = c(fmt(before["1"], se_before["1"]), fmt(after["1"], se_after["1"]),
+         fmt(change_nj), fmt(change_nj_bal, se_mean(nj_changes))),
+  "NJ - PA" = c(fmt(before["1"] - before["0"], sqrt(sum(se_before^2))),
+                fmt(after["1"] - after["0"], sqrt(sum(se_after^2))),
+                fmt(did), fmt(did_bal, se_bal)),
+  check.names = FALSE
+)
+
+knitr::kable(
+  format = "latex",
+  table3,
+  row.names = FALSE,
+  booktabs = TRUE,
+  linesep = "",
+  align = c("l", "c", "c", "c"),
+  caption = "Mean FTE Employment by State (replication of Card \\& Krueger, 1994, Table 3). FTE = full-time (incl. managers) + 0.5 x part-time employees; standard errors in parentheses. Before and After: all available observations, permanently closed stores count as zero. Change: difference of unrounded means (no SE, partly different samples). Balanced: 384 restaurants (75 PA, 309 NJ), separate variances by state."
+)
+```
+
+
+Table 1 shows that average employment fell by 2.17 FTE in Pennsylvania but rose by 0.59 FTE in New Jersey, giving a DiD estimate of 2.75 FTE. The balanced sample yields the same estimate (SE = 1.34), which is significant at the 5% level if restaurant-level observations are independent. All levels and balanced-sample changes, and the standard errors we report, match the published Table 3 up to rounding in the second decimal. The two differences of 0.01 in the point estimates stem from rounding in the paper: its -2.16 is the difference of the rounded levels (21.17 - 23.33), while its 2.76 combines the rounded changes 0.59 and -2.17; unrounded, the estimate is `r sprintf("%.3f", did)` FTE. Relative to initial New Jersey employment of 20.4 FTE, the effect corresponds to about 13 percent.
+
+## 3.2 Regression Results
+```{r table4-sample, include=FALSE}
+# Read starting wages in both survey waves
+wage_st <- read_number(44, 48)
+wage_st2 <- read_number(140, 144)
+
+# Include permanently closed stores even without second-wave wages
+sample4 <- complete.cases(fte_before, fte_after) &
+  ((status2 %in% 3) | complete.cases(wage_st, wage_st2))
+
+```
+
+```{r table4-model1, include=FALSE}
+# Table 4, column (i): Regression without controls
+model4_1 <- lm(
+  employment_change ~ state,
+  subset = sample4
+)
+
+```
+```{r table4-model2, include=FALSE}
+# Read restaurant characteristics
+chain <- read_number(5, 5)
+co_owned <- read_number(7, 7)
+
+# Table 4, column (ii): Add chain and ownership controls
+model4_2 <- lm(
+  employment_change ~ state + factor(chain) + co_owned,
+  subset = sample4
+)
+
+```
+```{r table4-model3, include=FALSE}
+# Construct the initial wage gap
+gap <- rep(NA_real_, length(state))
+
+# Pennsylvania: no NJ minimum wage increase
+gap[state == 0] <- 0
+
+# New Jersey: required proportional wage increase
+nj_valid <- state == 1 & !is.na(wage_st)
+
+gap[nj_valid] <- pmax(
+  0,
+  (5.05 - wage_st[nj_valid]) / wage_st[nj_valid]
+)
+
+# Table 4, column (iii): GAP without controls
+model4_3 <- lm(
+  employment_change ~ gap,
+  subset = sample4
+)
+
+```
+```{r table4-model4, include=FALSE}
+
+# Table 4, column (iv):
+# Wage gap with chain and ownership controls
+
+model4_4 <- lm(
+  employment_change ~ gap + factor(chain) + co_owned,
+  subset = sample4
+)
+
+```
+
+```{r table4-model5, include=FALSE}
+# Read regional indicators from the original data
+southj <- read_number(11, 11)
+centralj <- read_number(13, 13)
+pa1 <- read_number(17, 17)
+pa2 <- read_number(19, 19)
+
+# Table 4, column (v):
+# Wage gap with chain and regional controls
+model4_5 <- lm(
+  employment_change ~ gap + factor(chain) +
+    southj + centralj + pa1 + pa2,
+  subset = sample4
+)
+
+
+# Column (v) including the ownership dummy, as listed in the published table
+model4_5b <- lm(
+  employment_change ~ gap + factor(chain) + co_owned +
+    southj + centralj + pa1 + pa2,
+  subset = sample4
+)
+
+```
+
+```{r table4-results, echo=FALSE}
+
+# Format coefficients and standard errors
+est <- function(model, variable) {
+  sprintf("%.2f", coef(model)[variable])
+}
+
+se <- function(model, variable) {
+  sprintf("(%.2f)",
+    summary(model)$coefficients[variable, "Std. Error"])
+}
+
+# Combine all five regressions
+table4 <- data.frame(
+  Statistic = c(
+    "NJ dummy",
+    "Standard error",
+    "Wage gap (GAP)",
+    "Standard error ",
+    "Chain controls",
+    "Ownership control",
+    "Regional controls",
+    "Observations"
+  ),
+  "(i)" = c(est(model4_1, "state"),
+            se(model4_1, "state"),
+            "-", "-", "No", "No", "No", nobs(model4_1)),
+  "(ii)" = c(est(model4_2, "state"),
+             se(model4_2, "state"),
+             "-", "-", "Yes", "Yes", "No", nobs(model4_2)),
+  "(iii)" = c("-", "-",
+              est(model4_3, "gap"),
+              se(model4_3, "gap"),
+              "No", "No", "No", nobs(model4_3)),
+  "(iv)" = c("-", "-",
+             est(model4_4, "gap"),
+             se(model4_4, "gap"),
+             "Yes", "Yes", "No", nobs(model4_4)),
+  "(v)" = c("-", "-",
+            est(model4_5, "gap"),
+            se(model4_5, "gap"),
+            "Yes", "No", "Yes", nobs(model4_5)),
+  check.names = FALSE
+)
+
+knitr::kable(
+  format = "latex",
+  table4,
+  caption = "Employment Change Regressions (replication of Card \\& Krueger, 1994, Table 4). Dependent variable: change in FTE employment per restaurant. Conventional OLS standard errors in parentheses. No significance stars; p-values are reported in the text. Column (v) omits ownership, following the authors' SAS code.",
+  row.names = FALSE,
+  linesep = "",
+  align = c("l", "c", "c", "c", "c", "c"),
+  booktabs = TRUE
+)
+
+```
+
+Table 2 replicates Card and Krueger's (1994) Table 4 exactly. The New Jersey coefficient is 2.33 FTE without and 2.30 FTE with chain and ownership controls, but neither is significant at the 5% level (p = 0.052 and 0.055). The GAP coefficient is significant without controls (15.65, SE = 6.08) and with chain and ownership controls (14.92, SE = 6.21), but falls to 11.91 (SE = 7.39) and becomes insignificant once regional controls are added (p = 0.108). Column (v) reproduces the published 11.91 only without the ownership dummy, as in the authors' SAS code, although the published table lists it; with it, the coefficient is `r est(model4_5b, "gap")` `r se(model4_5b, "gap")`.
+
+
+## 3.3 Wage Distribution
+```{r figure1-wages, echo=FALSE, fig.width=7, fig.height=1.75, fig.align="center", fig.pos="htb", fig.cap="Distribution of Starting Wages Before and After the Minimum Wage Increase (replication of Card \\& Krueger, 1994, Figure 1). Notes: Share of restaurants in each state by starting wage, in bins of \\$0.10 ([4.20, 4.30), [4.30, 4.40), ...) labelled by midpoint; all restaurants with a valid wage in the wave."}
+# Wage intervals of $0.10; rounding avoids floating-point bin limits
+# such as 4.6000000000000005, which would misclassify wages of exactly 4.60
+wage_breaks <- round(seq(4.2, 6.2, by = 0.1), 2)
+
+# Calculate the percentage of restaurants in each interval
+wage_percent <- function(wages) {
+  valid <- wages[!is.na(wages)]
+  100 * as.numeric(table(
+    cut(valid, breaks = wage_breaks, right = FALSE)
+  )) / length(valid)
+}
+
+# Create two graphs: before and after
+par(mfrow = c(1, 2), mar = c(3.6, 4, 2, 0.5), mgp = c(2.2, 0.7, 0))
+
+for (wave in c("Before", "After")) {
+
+  if (wave == "Before") {
+    nj <- wage_st[state == 1]
+    pa <- wage_st[state == 0]
+  } else {
+    nj <- wage_st2[state == 1]
+    pa <- wage_st2[state == 0]
+  }
+
+  distribution <- rbind(
+    "New Jersey" = wage_percent(nj),
+    "Pennsylvania" = wage_percent(pa)
+  )
+
+  wage_labels <- head(wage_breaks, -1) + 0.05
+
+  mp <- barplot(
+    distribution,
+    beside = TRUE,
+    col = c("gray25", "gray75"),
+    border = NA,
+    ylim = c(0, if (wave == "Before") 40 else 90),
+    names.arg = rep("", length(wage_labels)),
+    xlab = "Starting wage (USD per hour)",
+    ylab = "Percent of restaurants",
+    main = if (wave == "Before")
+      "Before: February 1992"
+    else
+      "After: November 1992",
+    cex.names = 0.7,
+    cex.main = 0.9
+  )
+  idx <- seq(1, length(wage_labels), by = 4)
+  axis(1, at = colMeans(mp)[idx], labels = sprintf("%.2f", wage_labels[idx]),
+       cex.axis = 0.7, tick = FALSE, line = -0.8)
+
+  legend(
+    "topright",
+    legend = c("New Jersey", "Pennsylvania"),
+    fill = c("gray25", "gray75"),
+    bty = "n",
+    cex = 0.7
+  )
+}
+
+par(mfrow = c(1, 1))
+```
+Figure 1 compares starting-wage distributions in New Jersey and Pennsylvania before and after the reform. Initially, both states had similar distributions, with many restaurants paying around $4.25 per hour. After the reform, New Jersey wages became concentrated around $5.05, while Pennsylvania wages remained more dispersed. Card and Krueger (1994, Table 2) report that 85.2% of New Jersey restaurants paid exactly $5.05. The law was therefore clearly binding.
+
+## 3.4 Employment Changes
+```{r figure2-employment, echo=FALSE, fig.width=6, fig.height=1.6, fig.align="center", fig.pos="htb", fig.cap="Mean FTE Employment Before and After the Minimum Wage Increase. Notes: Mean FTE employment per restaurant in each wave, all available observations; permanently closed stores count as zero. The dotted line shows New Jersey if it had followed the Pennsylvania change (parallel trends)."}
+# Average employment in each state
+nj_employment <- c(before["1"], after["1"])
+pa_employment <- c(before["0"], after["0"])
+
+# Plot New Jersey
+par(mar = c(2.5, 4.5, 0.5, 1))
+plot(
+  1:2, nj_employment,
+  type = "b",
+  pch = 16,
+  lty = 1,
+  lwd = 2,
+  col = "black",
+  ylim = c(17.5, 28.5),
+  xaxt = "n",
+  xlab = "",
+  ylab = "Mean FTE",
+  main = ""
+)
+
+# Label the two survey periods
+axis(
+  1,
+  at = 1:2,
+  labels = c("Before", "After")
+)
+
+# Add Pennsylvania
+lines(
+  1:2, pa_employment,
+  type = "b",
+  pch = 17,
+  lty = 2,
+  lwd = 2,
+  col = "gray50"
+)
+
+# Counterfactual: New Jersey following the Pennsylvania trend
+lines(
+  1:2, c(before["1"], before["1"] + change_pa),
+  lty = 3,
+  lwd = 2,
+  col = "gray50"
+)
+
+# Add legend
+legend(
+  "topright",
+  legend = c("New Jersey", "Pennsylvania",
+             "New Jersey with Pennsylvania trend"),
+  col = c("black", "gray50", "gray50"),
+  lty = c(1, 2, 3),
+  pch = c(16, 17, NA),
+  lwd = 2,
+  bty = "n",
+  cex = 0.7
+)
+```
+Figure 2 shows that employment rose slightly in New Jersey but fell in Pennsylvania; the gap to the dotted counterfactual after the increase is the DiD estimate of 2.75 FTE.
+
+## 3.5 Interpretation
+```{r interpretation, include=FALSE}
+# Effects implied by the GAP coefficient (Table 4, column (iii))
+gap_low <- (5.05 - 4.25) / 4.25
+mean_gap_nj <- mean(gap[sample4 & state == 1])
+effect_low <- coef(model4_3)["gap"] * gap_low
+effect_avg <- coef(model4_3)["gap"] * mean_gap_nj
+
+# Heteroskedasticity-robust (HC1) standard errors, computed in base R
+hc1_se <- function(model) {
+  X <- model.matrix(model)
+  u <- residuals(model)
+  n <- nrow(X)
+  k <- ncol(X)
+  bread <- solve(crossprod(X))
+  meat <- crossprod(X * u)
+  sqrt(diag(bread %*% meat %*% bread) * n / (n - k))
+}
+b_nj <- coef(model4_1)["state"]
+se_rob_1 <- hc1_se(model4_1)["state"]
+p_rob_1 <- 2 * pt(-abs(b_nj / se_rob_1), df.residual(model4_1))
+t_crit <- qt(0.975, df.residual(model4_1))
+ci_conv <- confint(model4_1)["state", ]
+ci_rob <- b_nj + c(-1, 1) * t_crit * se_rob_1
+
+# Standard deviation of the employment change by state (Table 2 sample)
+sd_change <- tapply(employment_change[sample4], state[sample4], sd)
+
+# Prediction of the competitive model: elasticities of -0.1 to -0.3
+predicted <- -c(0.1, 0.3) * 0.188 * before["1"]
+f2 <- function(x) sprintf("%.2f", x)
+```
+The New Jersey coefficient in column (i) implies that the increase raised employment by about 2.3 FTE per restaurant, or about 11 percent of initial New Jersey employment in the Table 2 sample. The GAP coefficient of 15.65 refers to a one-unit increase in the required proportional wage increase, so it is easier to read at actual values of GAP: a New Jersey restaurant that paid \$4.25 (GAP = 0.188) gained about `r sprintf("%.1f", effect_low)` FTE relative to an unaffected restaurant, and the average New Jersey restaurant (GAP = `r sprintf("%.3f", mean_gap_nj)`) about `r sprintf("%.1f", effect_avg)` FTE. As a rough benchmark for the competitive model, the time-series elasticities of -0.1 to -0.3 for teenage employment (Brown et al., 1982) predict a decline of about `r sprintf("%.1f", -predicted[1])` to `r sprintf("%.1f", -predicted[2])` FTE per restaurant for an 18.8 percent increase. The 95% confidence interval of column (i), [`r f2(ci_conv[1])`, `r f2(ci_conv[2])`], excludes this entire range. With heteroskedasticity-robust standard errors (Section 4.2), it widens to [`r f2(ci_rob[1])`, `r f2(ci_rob[2])`] and still excludes most of it. The data therefore rule out employment losses of the size predicted by the competitive model, even though they cannot pin down the size of a positive effect.
+
+# 4 Critical Evaluation
+
+## 4.1 Omitted variable bias from a temporary shock
+
+Card and Krueger estimate the effect with a two-period panel model, and the main threat to the internal validity of their result is an omitted variable that changes between the two periods. Taking first differences of equation (1) (Crawford, 2026, Topic 2d) removes the restaurant fixed effect $\alpha_i$ and therefore every difference between restaurants that stays constant over time, but not differences that change over time. A causal estimate therefore still requires that the time effect $d_t$ is the same in both states and that the treatment is uncorrelated with the error term of the differenced equation $\Delta FTE_i = a + cNJ_i + e_i$, the exogeneity condition of the first-difference estimator (Crawford, 2026, Topic 2d). Simultaneous causality is unlikely, because the minimum wage was raised by law and did not respond to fast-food employment. Classical measurement error in the starting wage would bias the GAP coefficient toward zero and therefore not challenge the authors' conclusion.
+
+Table 1 of this report shows that New Jersey restaurants employed 2.89 FTE fewer workers than Pennsylvania restaurants before the increase and only 0.14 FTE fewer afterwards, so the estimate of 2.75 FTE is exactly the closing of this gap. Card and Krueger interpret this closing as the effect of the minimum wage. However, the gap could also have closed if employment in Pennsylvania was temporarily high in the first period, for example because local demand was unusually strong, and this boost had disappeared by the second period. Such a return of temporarily high employment to its normal level is called mean reversion. The model cannot remove such a factor: $d_t$ is the same for both states, while this factor would mainly affect Pennsylvania, and first differencing only removes what stays constant over time.
+
+The omitted variable bias formula from the course shows the direction of the resulting bias. Following Crawford (2026, Topic 2b), the temporary boost is a correlated unobservable $q_i$ that affects $\Delta FTE_i$, is part of the error term, and is correlated with $NJ_i$. The true model is $\Delta FTE_i = a + cNJ_i + \gamma q_i + e_i$, but $q_i$ is omitted, so that
+
+\[
+E(\hat{c}) = c + \gamma \, \hat{\beta}_{q\_on\_NJ},
+\]
+
+where $\gamma$ measures the effect of $q_i$ on $\Delta FTE_i$ and $\hat{\beta}_{q\_on\_NJ}$ is the coefficient from a regression of $q_i$ on $NJ_i$. A restaurant with a large boost had high employment in the first period but not in the second, so its employment change is lower and $\gamma < 0$. If the boost occurred mainly in Pennsylvania, New Jersey restaurants have a smaller $q_i$ on average, so $\hat{\beta}_{q\_on\_NJ} < 0$ as well. The product is positive, so $\hat{c}$ is biased upward, away from zero. Table 1 gives a benchmark for the possible size: if Pennsylvania's entire initial lead of 2.89 FTE had been temporary, its disappearance alone would close the gap by about as much as the estimated 2.75 FTE, and the true effect would be close to zero ($2.75 - 2.89 = -0.14$ FTE). The bias could therefore be small, but it could also be as large as the whole estimated effect.
+
+Card and Krueger's comparison within New Jersey, which does not rely on Pennsylvania, is open to the same concern. In their Table 3 (all available observations), New Jersey restaurants that already paid at least \$5.00 started with more workers than those paying \$4.25 (22.25 versus 19.56 FTE) and lost 2.04 FTE, while the low-wage restaurants gained 1.32 FTE. This is also the pattern a temporary boost in the first period would produce. Since the low-wage restaurants started with the lowest employment and have the largest wage gap, the wage-gap coefficients in columns (iii) to (v) could be biased upward for the same reason.
+
+
+## 4.2 Correlated errors and statistical inference
+
+The second threat does not affect the size of the estimate, but how much we can trust its statistical significance. The standard errors in Table 2 rely on assumption A4 (Crawford, 2026, Topic 1b), which requires that the errors of different restaurants are uncorrelated. This assumption is often violated through clustering, when observations share unobservable characteristics, for example because they are located in the same state. If an unobserved shock, such as a change in regional demand, hits all restaurants in one state, their errors are correlated. The estimate remains unbiased, but the restaurants contain less independent information than assumed, so the standard errors are likely too small. Clustered standard errors are the usual remedy in such cases (Crawford, 2026, Topic 2c), but with only two states, clustering at the state level is not feasible (Donald & Lang, 2007).
+
+The conventional standard errors also rely on homoskedasticity (A3; Crawford, 2026, Topic 1b), which is violated here: the employment change varies much more across Pennsylvania restaurants (standard deviation `r sprintf("%.1f", sd_change["0"])` FTE) than across New Jersey restaurants (`r sprintf("%.1f", sd_change["1"])` FTE). Heteroskedasticity-robust standard errors raise the standard error of the New Jersey coefficient in column (i) from 1.19 to `r f2(se_rob_1)`, so that p = `r f2(p_rob_1)`.
+
+This matters because the evidence is already close to the significance threshold: the New Jersey dummy is not significant at the 5% level (p = 0.052 and 0.055), the GAP coefficient loses significance once regional controls are added, and with robust standard errors the New Jersey coefficient is clearly insignificant. If the standard errors are too small, the evidence for a positive effect is even weaker than Table 2 suggests.
+
+## 4.3 Overall assessment
+
+Taken together, the replication reproduces Card and Krueger's numbers, but the estimate of 2.75 FTE should be read with caution. A temporary boost in Pennsylvania that the model cannot remove would bias the estimate upward, possibly by as much as the whole effect, and because the treatment only varies between two states, the statistical evidence for a positive effect is weaker than the conventional standard errors suggest.
+
+# 5 Extension and Robustness Check
+
+## 5.1 Controlling for initial employment
+
+For our extension, we carry out a robustness check with a different model specification. Section 4.1 argued that part of the estimated effect could reflect mean reversion: restaurants with unusually high initial employment tend to lose workers afterwards simply because their first value was high. This matters because Pennsylvania restaurants were larger at the start (23.6 versus 20.5 FTE in the Table 2 sample). We therefore add initial FTE employment as a control to the regressions from Table 2. Since it was measured before the increase, it cannot be affected by the policy. If mean reversion drives the results, the treatment coefficients should shrink once we compare restaurants of the same initial size. Column (3) restricts the sample to New Jersey, so that the estimate does not depend on Pennsylvania at all.
+
+```{r extension, echo=FALSE}
+# (1) NJ dummy, controlling for initial employment
+model5_1 <- lm(employment_change ~ state + fte_before, subset = sample4)
+
+# (2) Wage gap, controlling for initial employment
+model5_2 <- lm(employment_change ~ gap + fte_before, subset = sample4)
+
+# (3) Same as (2), but only New Jersey restaurants
+model5_3 <- lm(employment_change ~ gap + fte_before,
+               subset = sample4 & state == 1)
+
+table5 <- data.frame(
+  Statistic = c("NJ dummy", "Standard error", "Wage gap (GAP)",
+                "Standard error ", "Initial FTE", "Standard error  ",
+                "Sample", "Observations"),
+  "(1)" = c(est(model5_1, "state"), se(model5_1, "state"), "-", "-",
+            est(model5_1, "fte_before"), se(model5_1, "fte_before"),
+            "NJ and PA", nobs(model5_1)),
+  "(2)" = c("-", "-", est(model5_2, "gap"), se(model5_2, "gap"),
+            est(model5_2, "fte_before"), se(model5_2, "fte_before"),
+            "NJ and PA", nobs(model5_2)),
+  "(3)" = c("-", "-", est(model5_3, "gap"), se(model5_3, "gap"),
+            est(model5_3, "fte_before"), se(model5_3, "fte_before"),
+            "NJ only", nobs(model5_3)),
+  check.names = FALSE
+)
+
+# First stage of Card and Krueger's instrumented specification:
+# initial FTE on the number of cash registers (all and open at 11:00)
+nregs <- read_number(102, 103)
+nregs11 <- read_number(105, 106)
+fs_sample <- sample4 & complete.cases(nregs, nregs11)
+fs_restricted <- lm(fte_before ~ gap + factor(chain) + co_owned,
+                    subset = fs_sample)
+fs_full <- lm(fte_before ~ gap + factor(chain) + co_owned + nregs + nregs11,
+              subset = fs_sample)
+fs_F <- anova(fs_restricted, fs_full)$F[2]
+
+knitr::kable(
+  format = "latex",
+  table5,
+  caption = "Employment Change Regressions Controlling for Initial Employment. Dependent variable: change in FTE employment; initial FTE is employment in the first wave. Conventional OLS standard errors in parentheses; no significance stars. Columns (1) and (2) use the Table 2 sample, column (3) only its New Jersey restaurants.",
+  row.names = FALSE,
+  linesep = "",
+  align = c("l", "c", "c", "c"),
+  booktabs = TRUE
+)
+```
+
+The coefficient on initial FTE lies between -0.39 and -0.48 and is highly significant in all columns. So a restaurant with one additional worker at the start grows by roughly half a worker less, which confirms strong mean reversion. When we hold initial size constant, the New Jersey coefficient falls from 2.33 to 0.85 FTE (SE = 1.02), and the GAP coefficient falls from 15.65 to 6.12 (SE = 5.22). Within New Jersey alone, the GAP coefficient is 6.68 (SE = 6.03). None of these estimates is significant at the 5% level anymore. A large part of the original effect can therefore be explained by different initial sizes, which is exactly the upward bias that the omitted variable bias formula in Section 4.1 predicted. However, all three estimates are still positive, so we still find no evidence that the minimum wage increase reduced employment. In our view, the main conclusion of Card and Krueger survives, but the claim of a clearly positive employment effect does not.
+
+The main strength of this check is that it is simple, uses the same data and directly tests the concern we raised in Section 4. Its most important limitation is measurement error in the telephone survey. If first-wave employment is over-reported for a restaurant, its employment change automatically looks lower. This makes the coefficient on initial FTE too negative, and the control may then absorb part of the true effect. Consistent with this, Card and Krueger (1994, p. 784) report that initial employment has a coefficient close to zero (0.04, SE 0.24) once it is instrumented with the number of cash registers to correct for measurement error. Its first stage is only moderately strong in our data (F = `r sprintf("%.1f", fs_F)`), and the estimate is imprecise, so it does not rule out moderate mean reversion. Following Angrist and Pischke (2009, Sections 5.3–5.4), estimates that control for the lagged outcome and estimates based on first differences tend to bracket the true effect, so we think that the true effect lies between our estimate (0.85 FTE) and the original one (2.33 FTE). It also does not address the correlated state-level shocks from Section 4.2. The check could be improved by measuring initial employment more precisely, for example by averaging several surveys before the reform or by using administrative payroll records.
+
+## 5.2 An ideal empirical strategy
+
+The main weaknesses of the design are that only two states are compared and that only one pre-treatment period is observed. Ideally, we would extend Card and Krueger's (1994) idea of comparing neighboring regions to many states that raised their minimum wages at different points in time and observe them over several years before and after each increase. As data, we would use administrative payroll records that cover all restaurants, such as the Quarterly Census of Employment and Wages (QCEW; U.S. Bureau of Labor Statistics, n.d.). Comparing restaurants close to a state border with restaurants just on the other side would ensure that both face the same local conditions, which reduces the risk of temporary regional shocks like the one in Section 4.1. This is the contiguous-county design of Dube et al. (2010). This design has three main advantages. First, several pre-treatment periods would allow us to test the parallel trends assumption directly with an event study. Second, having many states would make it possible to cluster standard errors at the state level, which addresses the inference problem from Section 4.2. Third, administrative data would remove the survey measurement error that limits our own extension. As the increases would occur at different times, standard two-way fixed effects could be biased (Goodman-Bacon, 2021), so we would use an estimator robust to staggered timing (Callaway & Sant'Anna, 2021). An instrumental variable approach would not help much here, because the problem is not that the minimum wage responds to employment, but that other shocks may affect the comparison between states.
+
+# 6 Conclusion
+
+We replicate Card and Krueger's (1994) Table 4 exactly and their Table 3 up to rounding: New Jersey fast-food employment rose by 2.75 FTE relative to Pennsylvania after the 1992 minimum wage increase. The design convincingly rules out a large negative employment effect, which challenges the prediction of the competitive model. The positive effect, however, is fragile. Controlling for initial employment reduces it to 0.85 FTE, and since this specification likely overstates mean reversion, the true effect plausibly lies between 0.85 and 2.33 FTE. Moreover, heteroskedastic errors and treatment variation between only two states make conventional standard errors too small. The main conclusion that the increase did not reduce employment therefore holds, but the evidence for a positive effect is weak.
+
+# References
+
+Angrist, J. D., & Pischke, J.-S. (2009). *Mostly harmless econometrics: An empiricist's companion*. Princeton University Press.
+
+Bertrand, M., Duflo, E., & Mullainathan, S. (2004). How much should we trust differences-in-differences estimates? *Quarterly Journal of Economics, 119*(1), 249–275.
+
+Brown, C., Gilroy, C., & Kohen, A. (1982). The effect of the minimum wage on employment and unemployment. *Journal of Economic Literature, 20*(2), 487–528.
+
+Callaway, B., & Sant'Anna, P. H. C. (2021). Difference-in-differences with multiple time periods. *Journal of Econometrics, 225*(2), 200–230.
+
+Card, D. (n.d.). *njmin.zip: New Jersey–Pennsylvania fast-food survey data* [Data set]. Retrieved November 22, 2026, from https://davidcard.berkeley.edu/data_sets/njmin.zip
+
+Card, D. (1992a). Using regional variation in wages to measure the effects of the federal minimum wage. *Industrial and Labor Relations Review, 46*(1), 22–37.
+
+Card, D. (1992b). Do minimum wages reduce employment? A case study of California, 1987–89. *Industrial and Labor Relations Review, 46*(1), 38–54.
+
+Card, D., & Krueger, A. B. (1994). Minimum wages and employment: A case study of the fast-food industry in New Jersey and Pennsylvania. *American Economic Review, 84*(4), 772–793.
+
+Card, D., & Krueger, A. B. (2000). Minimum wages and employment: A case study of the fast-food industry in New Jersey and Pennsylvania: Reply. *American Economic Review, 90*(5), 1397–1420.
+
+Crawford, G. S. (2026). *Empirical methods* [Lecture slides, Topics 1 and 2]. University of Zurich.
+
+Donald, S. G., & Lang, K. (2007). Inference with difference-in-differences and other panel data. *Review of Economics and Statistics, 89*(2), 221–233.
+
+Dube, A., Lester, T. W., & Reich, M. (2010). Minimum wage effects across state borders: Estimates using contiguous counties. *Review of Economics and Statistics, 92*(4), 945–964.
+
+Goodman-Bacon, A. (2021). Difference-in-differences with variation in treatment timing. *Journal of Econometrics, 225*(2), 254–277.
+
+Katz, L. F., & Krueger, A. B. (1992). The effect of the minimum wage on the fast-food industry. *Industrial and Labor Relations Review, 46*(1), 6–21.
+
+Neumark, D., & Wascher, W. (2000). Minimum wages and employment: A case study of the fast-food industry in New Jersey and Pennsylvania: Comment. *American Economic Review, 90*(5), 1362–1396.
+
+R Core Team. (2024). *R: A language and environment for statistical computing* [Computer software]. R Foundation for Statistical Computing. https://www.R-project.org/
+
+Stigler, G. J. (1946). The economics of minimum wage legislation. *American Economic Review, 36*(3), 358–365.
+
+U.S. Bureau of Labor Statistics. (n.d.). *Quarterly Census of Employment and Wages*. https://www.bls.gov/cew/
+
+Xie, Y. (2015). *Dynamic documents with R and knitr* (2nd ed.). Chapman and Hall/CRC.
+
+# Appendix
+
+## A.1 The Paper at a Glance
+
+| Field | Entry |
+|---|---|
+| Paper | Card, D., & Krueger, A. B. (1994), "Minimum Wages and Employment: A Case Study of the Fast-Food Industry in New Jersey and Pennsylvania," *American Economic Review*, 84(4), 772–793, https://www.jstor.org/stable/2118030 |
+| Replication package | `njmin.zip` (data, codebook, SAS code), https://davidcard.berkeley.edu/data_sets/njmin.zip, listed at https://davidcard.berkeley.edu/data_sets.html (accessed November 22, 2026) |
+| Additional data sources | None; the extension uses the same survey data |
+| Outcome (Y) | Full-time equivalent (FTE) employment per restaurant; employment change between survey waves |
+| Treatment or variable of interest (X) | New Jersey dummy (minimum wage increase from \$4.25 to \$5.05); initial wage gap (GAP) |
+| Unit of observation | Restaurant × survey wave; restaurant-level employment changes in regressions |
+| Setting and period | New Jersey and eastern Pennsylvania; February–December 1992 |
+| Comparison | New Jersey versus Pennsylvania, before versus after; differences in initial wage gaps |
+| Main method | Two-period Difference-in-Differences (DiD), estimated by OLS using first differences |
+| Results replicated | Original Table 3 (levels, changes and standard errors for both states); Table 4, columns (i)–(v); Figure 1 (starting-wage distributions) |
+| Additional visualization | Figure 2: Average FTE employment changes in New Jersey and Pennsylvania |
+| Software and version | R `r getRversion()` (R Core Team, 2024), rmarkdown `r packageVersion("rmarkdown")`, knitr `r packageVersion("knitr")` (Xie, 2015); all estimates use base R (`lm()`) |
+| Code | https://github.com/D21719265D/ps3-card-krueger: PS3_Card_Krueger.Rmd produces this report, including all tables and figures, from the raw data |
+
+## A.2 Key Variables
+
+| Role | Name in paper | Name in dataset / R | Definition and unit |
+|---|---|---|---|
+| Outcome (Y) | FTE employment | `empft`, `emppt`, `nmgrs`; wave 2: `empft2`, `emppt2`, `nmgrs2` | FTE = full-time employees + managers + 0.5 × part-time employees; workers per restaurant |
+| Employment change | Change in employment | `employment_change` | FTE after minus FTE before; dependent variable in the regressions |
+| Treatment indicator (X) | New Jersey dummy | `state` | 1 = NJ, 0 = PA |
+| Treatment intensity (X) | Initial wage gap (GAP) | `gap`, constructed from `wage_st` | Proportional wage increase required to reach \$5.05 in NJ; zero for PA |
+| Starting wages | Starting wage | `wage_st`, `wage_st2` | Starting hourly wage in the first and second wave, USD |
+| Chain controls | Chain dummies | `chain` | Burger King, KFC, Roy Rogers, Wendy's |
+| Ownership control | Company-owned | `co_owned` | Dummy for company-owned restaurants |
+| Regional controls | Region dummies | `southj`, `centralj`, `pa1`, `pa2` | Regional indicators in Table 4, column (v); northern NJ is the reference region |
+| Closure status | Closed stores | `status2` | Identifies permanently closed restaurants; their second-wave FTE is set to zero |
+| Instrument (Z), if IV | Cash registers (only in the authors' robustness check) | `nregs`, `nregs11` | Number of cash registers and registers open at 11:00; used only for the first-stage check in Section 5.1 |
+
+**Sample:** The original dataset contains 410 restaurants (331 in New Jersey and 79 in Pennsylvania) observed over two survey waves. The balanced employment sample contains 384 restaurants. The restricted Table 4 sample contains 357 restaurants, including permanently closed restaurants with missing second-wave starting wages.
+
+**Regression specifications:** Table 4, columns (i) and (ii), use the New Jersey dummy. Columns (iii)–(v) use the initial wage gap (GAP). Columns (ii) and (iv) include chain and ownership controls. Column (v) includes chain and regional controls but omits ownership, following the authors' original SAS specification.
+
+
+## A.3 Reconciling Differences
+
+| Possible source | What we checked | Effect on $\beta$ |
+|---|---|---|
+| Data version | Original `public.dat` from Card's website, same data as the paper | None |
+| Sample restrictions and missing values | FTE missing if any component is missing; balanced sample 384, Table 4 sample 357 (incl. 6 permanently closed stores) | Table 4 and balanced DiD match exactly |
+| Construction of variables | FTE = full-time + managers + 0.5 × part-time; permanently closed stores (`status2` = 3) set to 0; temporarily closed stores missing | PA change -2.17 vs. -2.16 and DiD 2.75 vs. 2.76 (rounding in the paper) |
+| Sample weights | None used, as in the paper | None |
+| Fixed effects and dropped singletons | Store fixed effects removed by first differences; no singletons with $T=2$ | None |
+| Standard errors | Table 1: separate state variances; Table 2: conventional OLS, as in the paper; HC1-robust as a check (Section 4.2) | Same SEs as the paper; robust SE of NJ dummy 1.45 |
+| Software defaults | R `lm()` instead of SAS; Burger King as reference chain | None |
+| Other | Column (v) omits ownership, following the authors' SAS code (`check.sas`) | Reproduces 11.91 (7.39) |
+
+## A.4 Threats to Internal Validity
+
+| Threat | Potential mechanism in this paper | Direction of bias | Addressed by the authors | Convincing? |
+|---|---|---|---|---|
+| Omitted variable(s) | Temporary employment boost in PA in wave 1 (mean reversion) | Upward | Partly: within-NJ comparison, test with instrumented initial employment (imprecise) | Partly; our extension reduces the effect by about two thirds, but likely overstates mean reversion |
+| Reverse causality | Unlikely: increase legislated in 1990, not a response to 1992 employment | None | Not needed | Yes |
+| Measurement error | Telephone survey; reliability of FTE about 0.70 (11 stores interviewed twice) | Outcome: less precision; GAP: toward zero | Reliability estimate, robustness checks (Table 5) | Mostly |
+| Sample selection | Only existing stores of four chains; new openings and McDonald's excluded | Upward if NJ deterred openings | Closures followed up and set to zero | Partly |
+| Other: correlated state-level shocks | Treatment varies only between two states | SEs too small | Partly: within-NJ comparison does not rely on PA | Partly |
+| Other: heteroskedasticity | Employment changes are more dispersed in PA | Conventional SEs too small | No: conventional SEs in Table 4 | No; robust SE of NJ dummy 1.45 instead of 1.19 |
+
+## A.5 Reproducibility Checklist
+
+- [x] A README file describes the folder structure, software and package versions, and the order of the scripts.
+- [x] One master script runs the whole analysis, starting from the raw data.
+- [x] The raw data are not modified; all cleaning is done in code.
+- [x] The code only uses relative file paths (`public.dat` in the project folder).
+- [x] Every table and figure in the report is produced by the script.
+- [x] Random seeds: not applicable, no simulation or bootstrapping.
